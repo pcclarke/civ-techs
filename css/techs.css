@@ -73,37 +73,68 @@ p {
   height: auto;
 }
 
-#intro {
-  border-bottom: 1px solid #bcbec0;
-  margin: 50px 0;
-
-  @media(width >= 720px) {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 64px;
-  }
+/* Title, one line of what this is, and a thick-thin rule in the game's
+ * accent — the classical printer's rule, and the first place the page says
+ * which game it's showing. Kept short so the wheel starts on the first
+ * screen. */
+.masthead {
+  text-align: center;
+  margin: 28px 0 24px;
+  padding-bottom: 14px;
+  border-bottom: 3px double var(--ui-accent);
 }
 
-.col {
-  padding: 10px;
+.masthead h1 {
+  margin: 0 0 6px;
 }
 
-.col ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.lede {
+  margin: 0 auto;
+  max-width: 40em;
+  /* Even lines rather than a lone word wrapped onto the second. */
+  text-wrap: balance;
+  color: var(--ui-ink-muted);
+  line-height: 1.5;
 }
 
-.col ul li {
-  display: grid;
-  grid-template-columns: 50px 1fr;
-  gap: 16px;
+/* The key strip under the toolbar. */
+#key {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  margin-bottom: 3px;
+  gap: 6px 22px;
+  /* Left-aligned with the game tabs above (the panel's 12px padding),
+   * not centred: the two read as one block of controls. */
+  margin: 0 0 8px;
+  padding: 0 12px;
+  list-style: none;
+  font-size: 13px;
+  color: var(--ui-ink-muted);
 }
 
-.col ul li p {
-  margin: 0;
+#key li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Legend glyphs (the sprite at the top of index.html) take the accent. */
+.glyph {
+  width: 28px;
+  height: 14px;
+  flex: none;
+  color: var(--ui-accent);
+}
+
+#key .key-hint {
+  font-style: italic;
+}
+
+/* Only Civ IV's trees (all three of its datasets) have optional, any-of
+ * prerequisites; every other game's data has none, so the key doesn't
+ * promise a mark the wheel never draws. */
+:root:not([data-game="civ4"]) #key .key-optional {
+  display: none;
 }
 
 /* ------------------------------------------------------------------ */
@@ -129,8 +160,10 @@ p {
   /* Corner language: 0 for the hard-edged retro/deco games, round for
    * the friendly ones. Pills get their own radius so a theme can have
    * round tabs but squared pills (or vice versa). */
-  --ui-radius: 8px;
-  --ui-pill-radius: 999px;
+  /* Square: Trajan is an inscriptional capital, all cut edges, and
+   * rounded pills next to it read as a different site. */
+  --ui-radius: 0;
+  --ui-pill-radius: 0;
   /* Display face (tab captions, row labels, tooltip title) and body
    * face (pill text, tooltip body). */
   --ui-font-display: "Goudy Trajan Regular";
@@ -139,7 +172,38 @@ p {
    * pair gray dialogs with a parchment Civilopedia page. */
   --ui-tip-bg: #fff;
   --ui-tip-ink: #000;
-  --ui-tip-border: 1px solid #000;
+  --ui-tip-border: 1px solid #d6d3cc;
+}
+
+/* Per-game accent. The house style is otherwise identical across games;
+ * (Civ I's is the one literal palette colour: its sand tones either fail
+ * contrast or, darkened to pass, land on Civ VII's brass, so it takes
+ * EGA magenta from the game's own era instead.)
+ * this is the one thing that changes, so a switch reads as "same atlas,
+ * different volume". Set by main.js on <html data-game>, keyed on the
+ * base game. All seven clear 4.5:1 against white, since the accent is
+ * also a fill behind white text (the active pill). Starting points, to be
+ * tuned against each game's own palette. */
+:root[data-game="civ1"] { --ui-accent: #aa00aa; } /* EGA magenta */
+:root[data-game="civ2"] { --ui-accent: #7d2b35; } /* maroon */
+:root[data-game="civ3"] { --ui-accent: #5c4280; } /* violet */
+:root[data-game="civ4"] { --ui-accent: #2f5d3e; } /* green */
+:root[data-game="civ5"] { --ui-accent: #1b5e66; } /* teal */
+:root[data-game="civ6"] { --ui-accent: #2a4c75; } /* ink blue */
+:root[data-game="civ7"] { --ui-accent: #7a5c12; } /* brass */
+
+/* Registered as a colour so it can be transitioned: an unregistered
+ * custom property swaps discretely, and the accent would snap while the
+ * wheel is still animating the switch. The global reduced-motion rule at
+ * the end of this file cancels the fade. */
+@property --ui-accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1f1f1f;
+}
+
+:root {
+  transition: --ui-accent 500ms ease;
 }
 
 /* Game/expansion/tree selection. The game picker is a row of tabs (label
@@ -215,7 +279,6 @@ p {
 #select-options.compact .game-tab {
   min-width: 0;
   padding: 4px;
-  border-radius: 6px;
 }
 
 #select-options.compact .game-tab span {
@@ -378,6 +441,8 @@ p {
   left: 0;
   pointer-events: none;
   border: var(--ui-tip-border);
+  /* An accent rule across the top rather than a black box all round. */
+  border-top: 3px solid var(--ui-accent);
   border-radius: var(--ui-radius);
   background-color: var(--ui-tip-bg);
   color: var(--ui-tip-ink);
@@ -489,9 +554,10 @@ p {
   cursor: pointer;
 }
 
-/* Doubled border marks a tooltip that will stay put. */
+/* A pinned tooltip, which will stay put, is outlined in the accent all
+ * the way round. */
 #tooltip.pinned {
-  border-width: 2px;
+  border-color: var(--ui-accent);
 }
 
 /* A section is its label and its content side by side, not a heading with
@@ -893,6 +959,8 @@ p {
   #table { display: block; }
   /* The sheet is always on screen, so there's never anything to point at. */
   #details-hint { display: none; }
+  /* The key's glyphs are the wheel's curved arcs; see index.html. */
+  #key { display: none; }
 
   /* The bar is compact from the moment the page loads here — main.js
    * keeps the class on below this breakpoint — so these rules describe
@@ -976,8 +1044,8 @@ p {
     overflow-y: auto;
     /* Don't hand the scroll to the page when the sheet hits its end. */
     overscroll-behavior: contain;
-    border-width: 1px 0 0;
-    border-radius: 12px 12px 0 0;
+    border-width: 3px 0 0;
+    border-radius: 0;
     box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.18);
     /* No top padding: #tipHead carries it, so the head's background
      * covers the strip it sticks to. */

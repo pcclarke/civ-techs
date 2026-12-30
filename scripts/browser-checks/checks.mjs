@@ -648,7 +648,11 @@ function tableChecks() {
         };
         window.app.pinned = null;
         window.app.selected = null;
-        window.scrollTo(0, document.documentElement.scrollHeight);
+        // The last row to the bottom of the viewport, measured from the row
+        // itself rather than the document's end.
+        const lastRow = [...document.querySelectorAll("#table .tt-row")].pop();
+        window.scrollTo(0, 0);
+        window.scrollTo(0, lastRow.getBoundingClientRect().bottom - window.innerHeight + 4);
 
         // The last row that ends up under the sheet once it's open.
         const rowsNow = [...document.querySelectorAll("#table .tt-row")];
@@ -826,57 +830,82 @@ function tooltipChecks() {
         return { x: t.left - r.left, y: t.top - r.top, bottom: t.bottom };
     };
 
-    // The first advance whose tooltip lands partly below the viewport.
+    // Build the scenario rather than rely on the page's layout: scroll so
+    // the wheel's top is above the fold (body padded so the browser can't
+    // clamp that away). Corner choice keeps a tooltip on screen whenever
+    // a clear visible corner exists, so the subject is an advance with no
+    // such corner, whose tooltip is docked off screen in either direction.
+    const H = window.innerHeight;
+    document.body.style.paddingBottom = `${H}px`;
     window.scrollTo(0, 0);
+    window.scrollTo(0, svgEl.getBoundingClientRect().top - (H * 0.75 - svgEl.getBoundingClientRect().height));
     const techs = window.app.wheelData.allTechs;
-    const below = techs.find((t) => {
+    const offScreen = (r) => r.top < 0 || r.bottom > H;
+    // Selected first, as a hover does: corner choice avoids whatever is
+    // lit, and the lit set comes from `selected`. Without it nothing is
+    // lit, every corner is clear, and no tooltip ever goes off screen.
+    const away = techs.find((t) => {
+        window.app.selected = t;
         showTooltip(t);
-        return offset().bottom > window.innerHeight;
+        return offScreen(tip.getBoundingClientRect());
     });
-    ok("some tooltip starts below the fold at this viewport", Boolean(below),
-        `svg ${svgEl.getBoundingClientRect().height.toFixed(0)}px tall, ` +
-        `window ${window.innerHeight}px`);
-    if (!below) return;
+    ok("some tooltip is docked off screen in this position", Boolean(away),
+        `svg ${svgEl.getBoundingClientRect().top.toFixed(0)}..` +
+        `${svgEl.getBoundingClientRect().bottom.toFixed(0)}, window ${H}px`);
+    if (!away) return;
 
     const before = offset();
-    const dy = Math.ceil(before.bottom - window.innerHeight) + 20;
+    const r0 = tip.getBoundingClientRect();
+    const dy = r0.top < 0 ? Math.floor(r0.top) - 20 : Math.ceil(r0.bottom - H) + 20;
     window.scrollBy(0, dy);
     const after = offset();
     ok("scrolling moves the tooltip with the wheel",
         Math.abs(after.x - before.x) < 0.5 && Math.abs(after.y - before.y) < 0.5,
-        `${below.name}: offset from svg (${before.x.toFixed(1)}, ${before.y.toFixed(1)}) ` +
-        `-> (${after.x.toFixed(1)}, ${after.y.toFixed(1)}) after scrolling ${window.scrollY}px`);
-    ok("scrolling brings a below-the-fold tooltip into view",
-        after.bottom <= window.innerHeight,
-        `bottom ${after.bottom.toFixed(1)} vs window ${window.innerHeight}`);
+        `${away.name}: offset from svg (${before.x.toFixed(1)}, ${before.y.toFixed(1)}) ` +
+        `-> (${after.x.toFixed(1)}, ${after.y.toFixed(1)}) after scrolling ${dy}px`);
+    const r1 = tip.getBoundingClientRect();
+    ok("scrolling brings an off-screen tooltip into view", !offScreen(r1),
+        `${r1.top.toFixed(1)}..${r1.bottom.toFixed(1)} vs window ${H}`);
 
     // Shown while already scrolled: placement has to account for the
-    // offset itself, not just survive a scroll after the fact.
-    showTooltip(below);
-    const reshown = offset();
-    ok("a tooltip shown mid-scroll docks to the same corner",
-        Math.abs(reshown.x - before.x) < 0.5 && Math.abs(reshown.y - before.y) < 0.5,
-        `(${reshown.x.toFixed(1)}, ${reshown.y.toFixed(1)})`);
+    // scroll offset itself. Not necessarily the *same* corner as before —
+    // the choice is viewport-aware, and a corner that's visible now may
+    // win — but it must land exactly on one of the SVG's four corner
+    // rects, which a placement that dropped scrollX/Y could not.
+    showTooltip(away);
+    const r2 = tip.getBoundingClientRect();
+    const onCorner = cornerRects(r2.width, r2.height).some((c) =>
+        Math.abs(c.left - r2.left) < 0.5 && Math.abs(c.top - r2.top) < 0.5);
+    ok("a tooltip shown mid-scroll docks exactly to a corner", onCorner,
+        `at ${r2.left.toFixed(1)}, ${r2.top.toFixed(1)}`);
+    document.body.style.paddingBottom = "";
 
     // The SVG scales with the page width (viewBox), so a resize moves the
     // corner the tooltip is docked to. Narrowing the page column stands in
     // for narrowing the window — the headless window can't be resized —
-    // and the resize event is what the app listens for.
+    // and the resize event is what the app listens for. The column has to
+    // go narrower than the wheel's height cap (95vh) for the SVG to change
+    // at all; each step asserts that it did.
     window.scrollTo(0, 0);
     const container = document.querySelector(".container");
-    for (const width of ["900px", ""]) {
-        const prior = tip.getBoundingClientRect().top;
+    for (const width of ["640px", ""]) {
+        const prior = tip.getBoundingClientRect();
+        const svgBefore = svgEl.getBoundingClientRect().width;
         container.style.maxWidth = width;
         window.dispatchEvent(new Event("resize"));
+        ok(`a resize to ${width || "full width"} changes the wheel's size`,
+            Math.abs(svgEl.getBoundingClientRect().width - svgBefore) > 1,
+            `${svgBefore.toFixed(0)}px -> ${svgEl.getBoundingClientRect().width.toFixed(0)}px`);
         const resized = tip.getBoundingClientRect();
-        showTooltip(below);                  // where a fresh placement lands
+        showTooltip(away);                   // where a fresh placement lands
         const fresh = tip.getBoundingClientRect();
         ok(`a resize to ${width || "full width"} re-places the open tooltip`,
             Math.abs(resized.left - fresh.left) < 0.5 &&
             Math.abs(resized.top - fresh.top) < 0.5 &&
-            Math.abs(fresh.top - prior) > 1,
-            `top ${prior.toFixed(1)} -> ${resized.top.toFixed(1)}, ` +
-            `fresh placement ${fresh.top.toFixed(1)}`);
+            Math.hypot(fresh.left - prior.left, fresh.top - prior.top) > 1,
+            `(${prior.left.toFixed(1)}, ${prior.top.toFixed(1)}) -> ` +
+            `(${resized.left.toFixed(1)}, ${resized.top.toFixed(1)}), ` +
+            `fresh placement (${fresh.left.toFixed(1)}, ${fresh.top.toFixed(1)})`);
         ok(`after a resize to ${width || "full width"} the tooltip stays inside the wheel`,
             resized.bottom <= svgEl.getBoundingClientRect().bottom + 0.5,
             `tooltip bottom ${resized.bottom.toFixed(1)}, ` +
@@ -891,8 +920,6 @@ function tooltipChecks() {
         `left=${tip.style.left || "''"} top=${tip.style.top || "''"}`);
     window.scrollTo(0, 0);
 
-    tooltipCornerChecks();
-    detailsHintChecks();
 }
 
 /**
@@ -1298,7 +1325,13 @@ function shellChecks() {
         if (location.hash.includes("keyboard")) keyboardChecks();
         else if (location.hash.includes("layout")) layoutChecks();
         else if (location.hash.includes("arcs")) arcChecks();
-        else if (location.hash.includes("tooltip")) tooltipChecks();
+        // Three suites, called separately so an early return in one (a
+        // failed precondition) can't silently skip the others.
+        else if (location.hash.includes("tooltip")) {
+            tooltipChecks();
+            tooltipCornerChecks();
+            detailsHintChecks();
+        }
         else if (location.hash.includes("hover-switch")) hoverSwitchChecks();
         else if (location.hash.includes("shell")) shellChecks();
         else if (location.hash.includes("table")) tableChecks();

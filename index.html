@@ -8,38 +8,40 @@
     </head>
     
     <body>
+        <!-- Legend glyphs for the key strip, drawn once as symbols. They
+             stroke in currentColor, which css/techs.css sets to the
+             game's accent. viewBox 28×14: a shallow arc, then whatever marks it. -->
+        <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+            <symbol id="glyph-arc" viewBox="0 0 28 14">
+                <path d="M2 10 Q14 2 26 10" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" />
+            </symbol>
+            <!-- The pin marks the arc's origin, so it sits at the arc's
+                 left end rather than its middle, tilted to stay square to
+                 the arc there (as the wheel's pins are radial). -->
+            <symbol id="glyph-pin" viewBox="0 0 28 14">
+                <path d="M6 10 Q15 4 27 7" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" />
+                <path d="M2.5 4 L7.5 12.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </symbol>
+            <symbol id="glyph-square" viewBox="0 0 28 14">
+                <path d="M2 10 Q14 2 26 10" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" />
+                <rect x="11" y="3" width="6" height="6" fill="currentColor" />
+            </symbol>
+            <symbol id="glyph-circle" viewBox="0 0 28 14">
+                <path d="M2 10 Q14 2 26 10" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" />
+                <circle cx="14" cy="6" r="3" fill="#fff" stroke="currentColor" stroke-width="1.75" />
+            </symbol>
+        </svg>
+
         <div class="container">
-            <h1 class="title">Civilization Technologies Wheel</h1>
-
-            <div id="intro">
-                <div class="col">
-                    <h2>The Challenge of History</h2>
-                    <p>In Sid Meier's Civilization, advances in knowledge are represented by the technology tree, the diagram that shows what you can build and when. It spans the whole of human history from agriculture to space flight. Representing so much of it at once has made for some very complex, albeit attractive, diagrams. Many a Civilization player has had the experience of bouncing back and forth across the technology tree because of relationships left unclear and spread out.</p>
-                    <p>This project makes the encoding of that information consistent, explicit, and as much as possible, condensed on to one screen: every advance in a game, and every relationship between them, in one place. All seven Civilization games are here with their expansions. For Civilization VI and VII the civics tree sits alongside the technologies.</p>
-                    <p>Advances run clockwise from the marked start at the top of the wheel, ordered by era and then by how far back their prerequisites reach, so reading around the rim roughly follows the order in which you would research them. Where a game divides its advances into eras, each era appears as a tinted band with its name inside.</p>
-                </div>
-                <div class="col">
-                    <h2>How to Read the Wheel</h2>
-                    <p>The wheel is divided into two types of relationship components, spokes and arcs:</p>
-
-                    <h3>Spokes</h3>
-                    <ul>
-                        <li><img src="img/spoke.gif" /> <p>There is one spoke for every advance in Civilization</p></li>
-                        <li><img src="img/large_icon.gif" /> <p>Icons show what advance the spoke represents</p></li>
-                    </ul>
-                    <h3>Arcs</h3>
-                    <ul>
-                        <li><img src="img/arc.gif" /> <p>Arcs show relationships between advances</p></li>
-                        <li><img src="img/arc_pin.gif" /> <p>Perpendicular lines point to the spoke with the arc's origin advance</p></li>
-                        <li><img src="img/arc_square.gif" /> <p>Squares on a spoke indicate that the arc's origin is required for this advance</p></li>
-                        <li><img src="img/arc_circle.gif" /> <p>Circles on a spoke indicate that the arc's origin is optional for this advance</p></li>
-                    </ul>
-
-                    <h3>Exploring</h3>
-                    <p>Hover an advance (its icon, its label, or any of its arcs) to focus on what it requires, what it leads to, and everything it unlocks, while the rest of the wheel dims. Click to pin that view in place while you read it, then click the same advance again, or the background, to release it.</p>
-                    <p>The keyboard works too: Tab into the chart, then use the arrow keys to move between advances, Home and End to jump to either end, Enter to pin one, and Escape to release it.</p>
-                </div>
-            </div>
+            <!-- Masthead: the title and one line on what this is, then
+                 straight to the controls and the wheel. An essay and a
+                 full legend used to sit here, two screens of text before
+                 the first glimpse of the thing they describe; the compact
+                 key (#key) below the toolbar replaces them. -->
+            <header class="masthead">
+                <h1 class="title">Civilization Technologies Wheel</h1>
+                <p class="lede">Every advance in every Civilization game, and every relationship between them, on one wheel.</p>
+            </header>
 
             <!-- The wrapper reserves the panel's expanded height in normal
                  flow (frozen by main.js while the panel is pinned), so the
@@ -106,6 +108,17 @@
                 </div>
             </div>
             </div>
+
+            <!-- The legend at a glance, for the wheel. Hidden on narrow
+                 screens, where the glyphs (drawn for the wheel's curved
+                 arcs) don't match the table's straight lanes. -->
+            <ul id="key" aria-label="Key">
+                <li><svg class="glyph" aria-hidden="true"><use href="#glyph-arc"></use></svg> Prerequisite arc</li>
+                <li><svg class="glyph" aria-hidden="true"><use href="#glyph-pin"></use></svg> Where it starts</li>
+                <li><svg class="glyph" aria-hidden="true"><use href="#glyph-square"></use></svg> Required</li>
+                <li class="key-optional"><svg class="glyph" aria-hidden="true"><use href="#glyph-circle"></use></svg> Optional</li>
+                <li class="key-hint">Hover an advance to trace it · click to pin</li>
+            </ul>
 
             <!-- Two renderings of the same data: the wheel on wide screens,
                  the table on narrow ones. CSS decides which is visible and

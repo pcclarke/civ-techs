@@ -7,6 +7,11 @@ import svgInit from "./svgInit";
 
 let gameInfo = DEFAULT_GAME;
 
+// The page's accent colour follows the game (css/techs.css, :root[data-game]).
+// Keyed on the base game, so an expansion keeps its game's accent.
+const setThemeGame = () => { document.documentElement.dataset.game = gameInfo.id; };
+setThemeGame();
+
 // Page wiring lives in appShell.js so the browser checks run the same
 // code rather than copies of it — see that module's doc comment.
 createApp({
@@ -32,6 +37,7 @@ const selectTree = select("#select-tree");
 selectAll("input[name='game']").on("change", (e) => {
     gameInfo = GAMES.find(g => g.id == e.target.value);
     window.app.game = gameInfo.id;
+    setThemeGame();
     // Reset tree to the game's first tree (or the legacy single-tree default).
     window.app.tree = (gameInfo.trees && gameInfo.trees[0])
         || { id: "tech", folder: "technologies", dataKey: "technologies" };
